@@ -1,6 +1,6 @@
 # Semiconductor process demo: from silicon ingot to packaged chip
 
-[![tests](https://github.com/AlexWUrobot/semiconductor-process-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexWUrobot/semiconductor-process-demo/actions/workflows/tests.yml)
+[![tests](https://github.com/AlexWUrobot/semiconductor-process-machine-learning/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexWUrobot/semiconductor-process-machine-learning/actions/workflows/tests.yml)
 
 [English](#english) | [中文說明](#中文說明)
 
@@ -25,8 +25,8 @@ not to scale.
 ## Quick start
 
 ```bash
-git clone https://github.com/AlexWUrobot/semiconductor-process-demo.git
-cd semiconductor-process-demo
+git clone https://github.com/AlexWUrobot/semiconductor-process-machine-learning.git
+cd semiconductor-process-machine-learning
 pip install -r requirements.txt
 
 python demos/04_etching.py     # one demo; writes docs/gifs/04_etching.gif
