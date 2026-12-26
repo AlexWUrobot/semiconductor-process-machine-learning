@@ -1,4 +1,4 @@
-# Semiconductor process demo: from silicon ingot to packaged chip
+# Semiconductor process simulation and machine learning
 
 [![tests](https://github.com/AlexWUrobot/semiconductor-process-machine-learning/actions/workflows/tests.yml/badge.svg)](https://github.com/AlexWUrobot/semiconductor-process-machine-learning/actions/workflows/tests.yml)
 
@@ -9,8 +9,9 @@
 <a name="english"></a>
 
 Making a chip takes very different kinds of physics, so each step needs a different kind of code. This repo
-has one short simulator per step, with a demo that renders a GIF. It is pure Python (numpy, scipy, matplotlib)
-and runs on a laptop CPU.
+has one short simulator per step, with a demo that renders a GIF. Three [machine-learning demos](#machine-learning)
+then use the simulators as data sources. Everything is Python (numpy, scipy, scikit-learn, matplotlib) and runs on
+a laptop CPU.
 
 It is a teaching project. The models are standard textbook ones, simplified where noted
 [below](#what-is-simplified), and are not calibrated to any real fab.
@@ -121,6 +122,49 @@ the thermal interface material (TIM) into the copper.
 
 ![Packaging](docs/gifs/10_packaging.gif)
 
+## Machine learning
+
+Three common uses of ML in a fab. All data is **simulated**, so the scores show how the methods compare here, not
+how they would do on real wafers.
+
+| # | Task | Code | Model | Result on simulated data |
+|---|---|---|---|---|
+| 11 | Name the defect pattern on a wafer | [wafer_maps.py](ml/wafer_maps.py) | random forest | 93% accuracy with rotation-invariant features, 77% on raw maps |
+| 12 | Predict thickness without measuring | [virtual_metrology.py](ml/virtual_metrology.py) | physics + Gaussian process | 4.4 nm error, against 17.8 nm for physics alone |
+| 13 | Find a good etch recipe in few trials | [recipe_optimization.py](ml/recipe_optimization.py) | Bayesian optimisation | beat random search in 9 of 12 runs |
+
+### 11. Wafer-map classification
+The pattern of failed dies hints at which tool misbehaved. The same classifier is trained twice: on the raw
+pass/fail map, and on features that do not change when the wafer is rotated. The features reach 88% with 48
+labelled wafers; the raw maps do not get there with 1,600. Scratches and small clusters are the hardest classes
+(83-84%). Accuracy is measured on 1,500 held-out wafers.
+
+![Wafer-map classification](docs/gifs/11_ml_wafer_maps.gif)
+
+### 12. Virtual metrology
+A steam furnace runs 400 wafers, and only one in ten is measured. The thermocouple slowly drifts, so the
+Deal-Grove model gradually goes wrong. A Gaussian process learns the *error* of the physics model from the few
+measured wafers. Each prediction uses only earlier measurements.
+
+| Method | Mean RMSE over 5 runs | Range |
+|---|---|---|
+| Physics + ML | **4.4 nm** | 3.5 to 5.3 |
+| Machine learning only | 10.1 nm | 6.3 to 21.4 |
+| Reuse the last wafer of the same recipe | 11.1 nm | 9.8 to 12.6 |
+| Physics only | 17.8 nm | 17.7 to 18.1 |
+
+ML alone is barely better than reusing the last measurement: it has too few wafers to learn the physics.
+
+![Virtual metrology](docs/gifs/12_ml_virtual_metrology.gif)
+
+### 13. Recipe optimisation
+Every etch trial costs a wafer. Bayesian optimisation models the results so far and picks the most promising
+recipe to try next. The score combines depth error, undercut, mask loss and tool time. After 30 wafers the median
+score is 2.6, against 3.6 for random search. It does not win every time: random search was as good or better in 3
+of the 12 runs.
+
+![Recipe optimisation](docs/gifs/13_ml_recipe_optimization.gif)
+
 ## What is simplified
 
 - **Oxidation:** the fast initial growth of dry oxide is approximated by a 25 nm starting thickness, so the
@@ -131,6 +175,8 @@ the thermal interface material (TIM) into the copper.
   1.59. Mean depths at 100 keV are within 25% of approximate textbook values (B 300, P 124, As 58 nm).
 - **Annealing:** no transient-enhanced diffusion or dopant clustering, so real junctions are deeper.
 - **CMP, yield and packaging:** the die layout, defect density and power levels are made-up examples.
+- **Machine learning:** defect patterns, sensor noise, sensor drift and the link between etch knobs and etch rates
+  are invented. Real data is messier: mixed patterns, unbalanced classes and wrong labels.
 
 ---
 
@@ -139,7 +185,8 @@ the thermal interface material (TIM) into the copper.
 ## 中文說明
 
 製造晶片的每一道製程，背後的物理都不同，所以需要的程式也不同。這個專案為每一道製程各寫了一個簡短的模擬器，
-並附上會輸出 GIF 的示範程式。全部使用 Python（numpy、scipy、matplotlib），一般筆電的 CPU 就能執行。
+並附上會輸出 GIF 的示範程式。另有三個機器學習示範，
+以這些模擬器產生資料。全部使用 Python（numpy、scipy、scikit-learn、matplotlib），一般筆電的 CPU 就能執行。
 
 這是教學用專案，採用教科書中的標準模型並加以簡化，沒有針對任何實際晶圓廠校正。
 
@@ -156,6 +203,16 @@ the thermal interface material (TIM) into the copper.
 | 9 | 晶圓測試 | [wafer_test.py](fabsim/wafer_test.py) | 蒙地卡羅缺陷模擬 | 晶粒越大，良率越低 |
 | 10 | 封裝 | [packaging.py](fabsim/packaging.py) | 稀疏矩陣隱式熱傳方程 | 熱點如何經由銅散熱片擴散 |
 
+### 機器學習
+
+所有資料皆為**模擬資料**，分數只用來比較方法，不代表在真實晶圓上的表現。
+
+| # | 任務 | 程式 | 模型 | 模擬資料上的結果 |
+|---|---|---|---|---|
+| 11 | 晶圓圖缺陷分類 | [wafer_maps.py](ml/wafer_maps.py) | 隨機森林 | 旋轉不變特徵 93%，原始晶圓圖 77% |
+| 12 | 虛擬量測 | [virtual_metrology.py](ml/virtual_metrology.py) | 物理模型 + 高斯過程 | 誤差 4.4 nm，僅用物理模型為 17.8 nm |
+| 13 | 蝕刻配方最佳化 | [recipe_optimization.py](ml/recipe_optimization.py) | 貝氏最佳化 | 12 次中有 9 次優於隨機搜尋 |
+
 ```bash
 pip install -r requirements.txt
 python demos/04_etching.py     # 執行單一示範
@@ -163,7 +220,7 @@ python run_all.py              # 平行執行全部示範，重新產生所有 G
 python -m pytest -q tests      # 驗證物理模型
 ```
 
-各步驟的動畫請見上方[英文說明](#the-ten-steps)，模型的簡化假設列於 [What is simplified](#what-is-simplified)。
+製程動畫請見[英文說明](#the-ten-steps)，機器學習動畫請見 [Machine learning](#machine-learning)，模型的簡化假設列於 [What is simplified](#what-is-simplified)。
 
 ## License
 
